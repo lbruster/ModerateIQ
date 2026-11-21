@@ -1,16 +1,18 @@
 
 from fastapi import FastAPI
-
+from app.api.comments import router as comments_router
 from app.core.config import settings
 
 
 app = FastAPI(
+    
     title=settings.app_name,
     version=settings.app_version,
     description="AI-powered content moderation platform",
     debug=settings.debug
 )
 
+app.include_router(comments_router)
 
 @app.get("/")
 async def root():
