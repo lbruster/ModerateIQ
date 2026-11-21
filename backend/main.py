@@ -1,15 +1,29 @@
+
 from fastapi import FastAPI
 
+from app.core.config import settings
+
+
 app = FastAPI(
-    title="ModerateIQ API",
+    title=settings.app_name,
+    version=settings.app_version,
     description="AI-powered content moderation platform",
-    version="0.1.0"
+    debug=settings.debug
 )
 
 
 @app.get("/")
 async def root():
     return {
-        "message": "ModerateIQ API is running",
-        "status": "ok"
+        "message": "Welcome to ModerateIQ API",
+        "status": "running",
+        "version": settings.app_version
+    }
+
+
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "healthy",
+        "environment": settings.environment
     }
