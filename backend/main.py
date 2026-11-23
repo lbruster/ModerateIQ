@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 from app.api.comments import router as comments_router
 from app.core.config import settings
-
+from app.api.policies import router as policies_router
 
 app = FastAPI(
     
@@ -13,6 +13,7 @@ app = FastAPI(
 )
 
 app.include_router(comments_router)
+app.include_router(policies_router)
 
 @app.get("/")
 async def root():

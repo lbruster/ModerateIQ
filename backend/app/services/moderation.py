@@ -1,8 +1,17 @@
 
-from app.models.moderation import ModerationResult
+from app.models.moderation import (
+    ModerationPolicy,
+    ModerationResult
+)
 
 
 class ModerationService:
+
+    def __init__(self, policy: ModerationPolicy | None = None):
+        self.policy = policy or ModerationPolicy()
+
+    def update_policy(self, policy: ModerationPolicy):
+        self.policy = policy
 
     def analyze(self, content: str) -> ModerationResult:
         normalized_content = content.lower()
@@ -26,22 +35,30 @@ class ModerationService:
             "i will kill you"
         ]
 
-        for keyword in spam_keywords:
-            if keyword in normalized_content:
-                categories.append("spam")
-                reasons.append(f"Spam indicator detected: {keyword}")
-                risk_score = max(risk_score, 0.85)
+        if "spam" in self.policy.enabled_categories:
+            for keyword in spam_keywords:
+                if keyword in normalized_content:
+                    categories.append("spam")
+                    reasons.append(
+                        f"Spam indicator detected: {keyword}"
+                    )
+                    risk_score = max(risk_score, 0.85)
 
-        for keyword in abusive_keywords:
-            if keyword in normalized_content:
-                categories.append("abuse")
-                reasons.append(f"Abusive language detected: {keyword}")
-                risk_score = max(risk_score, 0.95)
+        if "abuse" in self.policy.enabled_categories:
+            for keyword in abusive_keywords:
+                if keyword in normalized_content:
+                    categories.append("abuse")
+                    reasons.append(
+                        f"Abusive language detected: {keyword}"
+                    )
+                    risk_score = max(risk_score, 0.95)
 
-        if risk_score >= 0.90:
+        if risk_score >= self.policy.reject_threshold:
             decision = "rejected"
-        elif risk_score >= 0.70:
+
+        elif risk_score >= self.policy.flag_threshold:
             decision = "flagged"
+
         else:
             decision = "approved"
 
