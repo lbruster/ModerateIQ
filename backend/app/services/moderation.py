@@ -1,7 +1,7 @@
 
 from app.models.moderation import (
     ModerationPolicy,
-    ModerationResult
+    ModerationResult,
 )
 
 
@@ -13,7 +13,15 @@ class ModerationService:
     def update_policy(self, policy: ModerationPolicy):
         self.policy = policy
 
-    def analyze(self, content: str) -> ModerationResult:
+    def analyze(
+        self,
+        content: str,
+        policy: ModerationPolicy | None = None,
+    ) -> ModerationResult:
+
+        # Use the supplied tenant policy, or fall back to the default.
+        active_policy = policy or self.policy
+
         normalized_content = content.lower()
 
         categories = []
@@ -25,17 +33,17 @@ class ModerationService:
             "free money",
             "click here",
             "make money fast",
-            "crypto giveaway"
+            "crypto giveaway",
         ]
 
         abusive_keywords = [
             "you are an idiot",
             "you are stupid",
             "shut up",
-            "i will kill you"
+            "i will kill you",
         ]
 
-        if "spam" in self.policy.enabled_categories:
+        if "spam" in active_policy.enabled_categories:
             for keyword in spam_keywords:
                 if keyword in normalized_content:
                     categories.append("spam")
@@ -44,7 +52,7 @@ class ModerationService:
                     )
                     risk_score = max(risk_score, 0.85)
 
-        if "abuse" in self.policy.enabled_categories:
+        if "abuse" in active_policy.enabled_categories:
             for keyword in abusive_keywords:
                 if keyword in normalized_content:
                     categories.append("abuse")
@@ -53,10 +61,10 @@ class ModerationService:
                     )
                     risk_score = max(risk_score, 0.95)
 
-        if risk_score >= self.policy.reject_threshold:
+        if risk_score >= active_policy.reject_threshold:
             decision = "rejected"
 
-        elif risk_score >= self.policy.flag_threshold:
+        elif risk_score >= active_policy.flag_threshold:
             decision = "flagged"
 
         else:
@@ -66,7 +74,7 @@ class ModerationService:
             decision=decision,
             risk_score=risk_score,
             categories=list(set(categories)),
-            reasons=reasons
+            reasons=reasons,
         )
 
 
